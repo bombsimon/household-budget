@@ -140,8 +140,14 @@ export function HouseholdApp({ householdId }: HouseholdAppProps) {
   const tabs = allTabs.filter(
     (tab) => tab.path !== 'settlements' || users.length > 1
   );
-  const phoneTabs = tabs.slice(0, 4);
-  const moreTabs = tabs.slice(4);
+  // Settlements are already linked from the overview, so on phones they move
+  // behind "More" to keep loans one tap away.
+  const phoneTabOrder = [
+    ...tabs.filter((tab) => tab.path !== 'settlements'),
+    ...tabs.filter((tab) => tab.path === 'settlements'),
+  ];
+  const phoneTabs = phoneTabOrder.slice(0, 4);
+  const moreTabs = phoneTabOrder.slice(4);
   const isMoreActive = moreTabs.some((tab) => tab.path === activeTab);
 
   const renderContent = () => {
