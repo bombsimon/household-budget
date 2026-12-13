@@ -263,6 +263,7 @@ function UserBudgetCard({
   const householdExpenseIds = new Set(
     householdExpensesWithShare.map((e) => e.id)
   );
+  const isSharedWithOthers = users.length > 1;
 
   return (
     <div className="space-y-5">
@@ -506,7 +507,7 @@ function UserBudgetCard({
                             <span className="flex w-full flex-wrap items-baseline justify-between gap-x-4 px-2 py-2 text-left">
                               <span className="min-w-0 break-words">
                                 {expense.name}
-                                {isHousehold && (
+                                {isHousehold && isSharedWithOthers && (
                                   <span className="tag ml-2 bg-success-tag text-success-ink">
                                     your share
                                   </span>
