@@ -46,7 +46,7 @@ export function ExpenseManager({
     <div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="page-title">Household expenses</h1>
+          <h1 className="page-title">Living expenses</h1>
           {expenses.length > 0 && (
             <p className="money mt-1 text-ink-soft">
               <span className="text-3xl font-bold tracking-tight text-ink">
@@ -92,8 +92,8 @@ export function ExpenseManager({
 
         {expenses.length === 0 && !isAdding ? (
           <p className="panel p-8 text-ink-soft">
-            No household expenses yet. Add rent, electricity, or anything else
-            you share.
+            No living expenses yet. Add rent, electricity, groceries and other
+            costs of running your home.
           </p>
         ) : expenses.length > 0 ? (
           <GroupedExpenses

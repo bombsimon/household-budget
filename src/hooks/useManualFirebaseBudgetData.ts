@@ -337,7 +337,7 @@ export function useManualFirebaseBudgetData(householdId: string) {
       } else {
         const newCategory: ExpenseCategory = {
           id: categoryId,
-          name: categoryId === 'shared' ? 'Household Expenses' : 'New Category',
+          name: categoryId === 'shared' ? 'Living Expenses' : 'New Category',
           expenses: [newExpense],
         };
         updatedCategories = [...categories, newCategory];

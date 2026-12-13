@@ -52,7 +52,7 @@ export function Dashboard({
         <h2 className="page-title">Start with who lives here</h2>
         <p className="mt-2 text-ink-soft">
           Add each person with their monthly income and municipality. Then add
-          the expenses you share.
+          your living expenses.
         </p>
         <Link to={`${householdPath}/users`} className="btn-primary mt-4">
           Add a person
@@ -90,7 +90,7 @@ export function Dashboard({
 
   const costs: CostPart[] = [
     {
-      label: 'Household expenses',
+      label: 'Living expenses',
       amount: householdTotal,
       color: COST_COLORS.household,
     },
@@ -244,7 +244,7 @@ export function Dashboard({
             <p className="text-ink-soft">
               No fixed costs yet.{' '}
               <Link to={`${householdPath}/expenses`} className="underline">
-                Add household expenses
+                Add living expenses
               </Link>
             </p>
           )}
@@ -283,7 +283,7 @@ export function Dashboard({
                         isThin
                         parts={[
                           {
-                            label: 'Household and loans',
+                            label: 'Living expenses and loans',
                             amount: breakdown.sharedExpensesOwed,
                             color: COST_COLORS.household,
                           },
@@ -301,7 +301,7 @@ export function Dashboard({
                       />
                     </span>
                     <span className="mt-2 block text-sm text-muted">
-                      Household and loans{' '}
+                      Living expenses and loans{' '}
                       {formatMoney(breakdown.sharedExpensesOwed)} kr, personal{' '}
                       {formatMoney(breakdown.personalExpenses)} kr
                     </span>

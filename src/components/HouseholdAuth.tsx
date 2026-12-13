@@ -46,7 +46,7 @@ export function HouseholdAuth({ householdId }: HouseholdAuthProps) {
         categories: [
           {
             id: 'shared',
-            name: 'Household Expenses',
+            name: 'Living Expenses',
             collapsed: false,
             expenses: [],
           },

@@ -104,7 +104,7 @@ export function BudgetBreakdownSummary({
 
       <div className="space-y-2">
         <BudgetLine
-          label="Household expenses"
+          label="Living expenses"
           amount={-categorySharedExpenses}
           isSubtotal={false}
         />
@@ -174,10 +174,10 @@ export function BudgetBreakdownSummary({
             </div>
 
             <div className="space-y-2">
-              {/* Household Categories */}
+              {/* Living expense categories */}
               {categoryBudgetedExpenses > 0 && (
                 <BudgetLine
-                  label="Household"
+                  label="Living expenses"
                   amount={-categoryBudgetedExpenses}
                   isSubtotal={false}
                 />

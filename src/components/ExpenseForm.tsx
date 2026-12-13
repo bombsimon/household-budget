@@ -161,7 +161,7 @@ export function ExpenseForm({
                 onChange={(e) => setIsShared(e.target.checked)}
                 className="mr-2"
               />
-              Household expense
+              Living expense
             </label>
           )}
         <label className="flex items-center">

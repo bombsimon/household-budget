@@ -213,7 +213,7 @@ function UserBudgetCard({
 
   const costParts: CostPart[] = [
     {
-      label: 'Household expenses',
+      label: 'Living expenses',
       amount: breakdown.householdExpenses,
       color: COST_COLORS.household,
     },
@@ -452,7 +452,7 @@ function UserBudgetCard({
                               <span className="text-muted"> + </span>
                             )}
                             <span className="text-muted">
-                              {formatMoney(householdTotal)} kr household
+                              {formatMoney(householdTotal)} kr living expenses
                             </span>
                           </>
                         )}

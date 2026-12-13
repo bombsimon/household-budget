@@ -772,8 +772,8 @@ function LoanForm({
                     }
                     className="field"
                   >
-                    <option value="shared">Household cost</option>
-                    <option value="personal">Personal cost</option>
+                    <option value="shared">Living expense</option>
+                    <option value="personal">Personal expense</option>
                   </select>
                 </div>
 
@@ -811,8 +811,8 @@ function LoanForm({
                     }
                     className="field"
                   >
-                    <option value="shared">Household cost</option>
-                    <option value="personal">Personal cost</option>
+                    <option value="shared">Living expense</option>
+                    <option value="personal">Personal expense</option>
                   </select>
                 </div>
 

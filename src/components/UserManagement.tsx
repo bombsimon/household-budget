@@ -150,7 +150,7 @@ export function UserManagement({
         ?.expenses.length ?? 0;
     const loanCount = loans.filter((loan) => loan.paidBy === userId).length;
 
-    return `This also deletes ${countOf(personalCount, 'personal expense')}, ${countOf(sharedCount, 'household expense')} and ${countOf(loanCount, 'loan')} they pay. This cannot be undone.`;
+    return `This also deletes ${countOf(personalCount, 'personal expense')}, ${countOf(sharedCount, 'living expense')} and ${countOf(loanCount, 'loan')} they pay. This cannot be undone.`;
   };
 
   const handleAddUser = async () => {

@@ -72,7 +72,7 @@ export function SettlementVisualizer({
               const lines = [
                 {
                   key: 'expenses',
-                  label: 'Household expenses',
+                  label: 'Living expenses',
                   amount: balance.sharedExpenses,
                 },
                 {

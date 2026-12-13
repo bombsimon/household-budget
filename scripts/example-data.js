@@ -36,7 +36,7 @@ const createHouseholdExpenses = (secondPayer) => {
 
   return {
     id: 'shared',
-    name: 'Household Expenses',
+    name: 'Living Expenses',
     expenses: [
       create('fee', 'Housing fee', 4850, 'home'),
       create('power', 'Electricity', 890, 'home', { paidBy: secondPayer.id }),
