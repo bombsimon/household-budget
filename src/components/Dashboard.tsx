@@ -1,3 +1,4 @@
+import { grossIncome } from '../utils/income.ts';
 import type { ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -62,7 +63,7 @@ export function Dashboard({
   }
 
   const usersWithoutMunicipality = users.filter(
-    (user) => !user.municipalityCode
+    (user) => user.monthlyIncome > 0 && !user.municipalityCode
   );
   const isIncomeKnown = usersWithoutMunicipality.length === 0;
 
@@ -139,6 +140,12 @@ export function Dashboard({
           <p className="mt-1 whitespace-nowrap text-4xl font-bold tracking-tight text-accent-ink sm:text-5xl">
             {isIncomeKnown ? `${formatMoney(left)} kr` : 'Not known yet'}
           </p>
+          {budgetSummary.householdNetIncome > 0 && (
+            <p className="mt-2 text-sm text-muted">
+              Includes {formatMoney(budgetSummary.householdNetIncome)} kr of
+              household income after tax, separate from personal balances.
+            </p>
+          )}
           <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-5 sm:grid-cols-4">
             <HeroFigure label="Before tax">
               {formatMoney(budgetSummary.totalIncome)} kr
@@ -273,7 +280,7 @@ export function Dashboard({
                         {user.name}
                       </span>
                       <span className="money text-xl font-bold">
-                        {user.municipalityCode
+                        {user.monthlyIncome === 0 || user.municipalityCode
                           ? `${formatMoney(breakdown.remainingAfterExpenses)} kr`
                           : 'No municipality'}
                       </span>
@@ -312,11 +319,11 @@ export function Dashboard({
           </ul>
           {users.length > 1 && budgetSummary.totalIncome > 0 && (
             <div className="mt-6 border-t border-line pt-5">
-              <h3 className="mb-3 font-semibold">Income before tax</h3>
+              <h3 className="mb-3 font-semibold">Personal income before tax</h3>
               <CostLegend
                 parts={users.map((user) => ({
                   label: user.name,
-                  amount: user.monthlyIncome,
+                  amount: grossIncome(user),
                   color: user.color,
                 }))}
               />

@@ -1,3 +1,4 @@
+import { grossIncome } from '../utils/income.ts';
 import type { User } from '../types';
 import { getIncomeShare } from '../utils/costAllocation';
 import { formatMoney } from '../utils/expenseCalculations';
@@ -17,7 +18,7 @@ export function IncomeSplitDisplay({
   textColor = 'text-ink-soft',
   titleColor = 'text-ink',
 }: IncomeSplitDisplayProps) {
-  const totalIncome = users.reduce((sum, user) => sum + user.monthlyIncome, 0);
+  const totalIncome = users.reduce((sum, user) => sum + grossIncome(user), 0);
 
   return (
     <div className={`mt-3 p-3 ${bgColor} rounded-md`}>
@@ -29,7 +30,7 @@ export function IncomeSplitDisplay({
             <div key={user.id} className="flex justify-between">
               <span>{user.name}:</span>
               <span>
-                {percentage}% ({formatMoney(user.monthlyIncome)} kr)
+                {percentage}% ({formatMoney(grossIncome(user))} kr)
               </span>
             </div>
           );
@@ -39,7 +40,7 @@ export function IncomeSplitDisplay({
         <div
           className={`flex justify-between text-sm font-semibold ${titleColor}`}
         >
-          <span>Total household income:</span>
+          <span>Combined personal income:</span>
           <span>{formatMoney(totalIncome)} kr</span>
         </div>
       </div>

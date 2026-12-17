@@ -14,6 +14,7 @@ import { useManualFirebaseBudgetData } from '../hooks/useManualFirebaseBudgetDat
 import { useTaxTableStatus } from '../hooks/useTaxTableStatus';
 import { encryptionService } from '../services/encryptionService';
 import { Dashboard } from './Dashboard';
+import { IncomePanel } from './IncomePanel';
 import { UserManagement } from './UserManagement';
 import { ExpenseManager } from './ExpenseManager';
 import { UserBudgetPage } from './IndividualBudget';
@@ -44,6 +45,8 @@ export function HouseholdApp({ householdId }: HouseholdAppProps) {
 
   const {
     users,
+    householdIncomes,
+    saveHouseholdIncomes,
     categories,
     personalCategories,
     loans,
@@ -174,8 +177,14 @@ export function HouseholdApp({ householdId }: HouseholdAppProps) {
               loans={loans}
               users={users}
               onAddUser={trackOrThrow(addUser)}
-              onUpdateUser={track(updateUser)}
+              onUpdateUser={trackOrThrow(updateUser)}
               onDeleteUser={trackOrThrow(deleteUser)}
+            />
+            <IncomePanel
+              title="Household income"
+              household
+              sources={householdIncomes}
+              onSave={trackOrThrow(saveHouseholdIncomes)}
             />
             <div className="panel p-6">
               <h3 className="section-title mb-3">Invite someone</h3>
@@ -332,7 +341,9 @@ export function HouseholdApp({ householdId }: HouseholdAppProps) {
             <div className="mt-1 flex justify-between">
               <dt className="text-muted">Left</dt>
               <dd className="money font-semibold">
-                {users.every((user) => user.municipalityCode)
+                {users.every(
+                  (user) => user.monthlyIncome === 0 || user.municipalityCode
+                )
                   ? `${formatMoney(budgetSummary.remainingIncome)} kr`
                   : '–'}
               </dd>

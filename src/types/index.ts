@@ -1,7 +1,14 @@
+export interface OtherIncome {
+  name: string;
+  amount: number;
+  taxRate: number;
+}
+
 export interface User {
   id: string;
   name: string;
-  monthlyIncome: number;
+  monthlyIncome: number; // Gross monthly salary
+  otherIncomes?: OtherIncome[];
   color: string;
   municipalityCode: string; // Swedish municipality code for tax calculation
   municipalityName: string; // Swedish municipality name for display
@@ -71,6 +78,7 @@ export interface Settlement {
 }
 
 export interface BudgetSummary {
+  householdNetIncome: number;
   totalIncome: number;
   totalSharedExpenses: number;
   totalPersonalExpenses: number;
@@ -106,6 +114,7 @@ export interface UserBudgetBreakdown {
 }
 
 export interface AppState {
+  householdIncomes?: OtherIncome[];
   users: User[];
   categories: ExpenseCategory[];
   personalCategories: PersonalExpenseCategory[];

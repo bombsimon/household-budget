@@ -1,3 +1,4 @@
+import { incomeTotals, netIncome } from '../utils/income.ts';
 import { useState, useCallback, useEffect } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { doc, setDoc, onSnapshot } from 'firebase/firestore';
@@ -19,6 +20,7 @@ import type {
   UserBudgetBreakdown,
   PersonalExpenseBreakdown,
   AppState,
+  OtherIncome,
 } from '../types';
 import { calculateAfterTaxIncomeWithTablesSync } from '../services/taxService';
 import { getMonthlyAmount } from '../utils/expenseCalculations';
@@ -52,6 +54,7 @@ export function useManualFirebaseBudgetData(householdId: string) {
 
   // Data state
   const [isLoaded, setIsLoaded] = useState(false);
+  const [householdIncomes, setHouseholdIncomes] = useState<OtherIncome[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [categories, setCategories] = useState<ExpenseCategory[]>([]);
   const [personalCategories, setPersonalCategories] = useState<
@@ -112,6 +115,7 @@ export function useManualFirebaseBudgetData(householdId: string) {
             setPersonalCategories(decryptedState.personalCategories || []);
             setLoans(decryptedState.loans || []);
             setAssets(decryptedState.assets || []);
+            setHouseholdIncomes(decryptedState.householdIncomes ?? []);
             setUsers(decryptedState.users || []);
           } else {
             // No data exists yet - use initial state
@@ -120,6 +124,7 @@ export function useManualFirebaseBudgetData(householdId: string) {
             setPersonalCategories(defaultState.personalCategories);
             setLoans(defaultState.loans);
             setAssets(defaultState.assets);
+            setHouseholdIncomes([]);
             setUsers(defaultState.users);
           }
 
@@ -166,6 +171,7 @@ export function useManualFirebaseBudgetData(householdId: string) {
           loans,
           assets,
           users,
+          householdIncomes,
           version: '1.0.0',
           ...dataToSave, // Override with any specific data to save
         };
@@ -189,6 +195,7 @@ export function useManualFirebaseBudgetData(householdId: string) {
       loans,
       assets,
       users,
+      householdIncomes,
       householdId,
     ]
   );
@@ -518,9 +525,10 @@ export function useManualFirebaseBudgetData(householdId: string) {
   );
 
   const calculateBudgetSummary = useCallback((): BudgetSummary => {
-    const totalIncome = users.reduce(
-      (sum, user) => sum + user.monthlyIncome,
-      0
+    const { totalIncome, afterTaxIncome, householdNetIncome } = incomeTotals(
+      users,
+      householdIncomes,
+      monthlyNetIncome
     );
 
     const allExpenses = categories.flatMap((cat) => cat.expenses);
@@ -569,16 +577,6 @@ export function useManualFirebaseBudgetData(householdId: string) {
       return sum + monthlyInterest + getLoanRepayment(loan);
     }, 0);
 
-    const afterTaxIncome = users.reduce((sum, user) => {
-      if (user.municipalityCode) {
-        const result = calculateAfterTaxIncomeWithTablesSync(
-          user.monthlyIncome * 12,
-          user.municipalityCode
-        );
-        return sum + result.monthlyAfterTax;
-      }
-      return sum;
-    }, 0);
     // Calculate total household expenses (shared expenses + asset costs + loan costs)
     const totalHouseholdExpenses =
       totalSharedExpenses + totalAssetExpenses + totalLoanCosts;
@@ -591,6 +589,7 @@ export function useManualFirebaseBudgetData(householdId: string) {
 
     return {
       totalIncome,
+      householdNetIncome,
       totalSharedExpenses: totalHouseholdExpenses, // Now includes all household costs
       totalPersonalExpenses,
       totalBudgetedSharedExpenses:
@@ -602,16 +601,11 @@ export function useManualFirebaseBudgetData(householdId: string) {
       remainingIncome: afterPersonalExpenses,
       percentageRemaining,
     };
-  }, [users, categories, assets, loans]);
+  }, [users, categories, assets, loans, householdIncomes]);
 
   const calculateUserBreakdowns = useCallback((): UserBudgetBreakdown[] => {
     return users.map((user) => {
-      const income = user.municipalityCode
-        ? calculateAfterTaxIncomeWithTablesSync(
-            user.monthlyIncome * 12,
-            user.municipalityCode
-          ).monthlyAfterTax
-        : 0;
+      const income = monthlyNetIncome(user);
 
       const costs = getUserCosts({ users, categories, assets, loans }, user.id);
       const sharedExpensesOwed =
@@ -701,6 +695,7 @@ export function useManualFirebaseBudgetData(householdId: string) {
   const getCurrentState = useCallback((): AppState => {
     return {
       users,
+      householdIncomes,
       categories,
       personalCategories,
       loans,
@@ -708,9 +703,11 @@ export function useManualFirebaseBudgetData(householdId: string) {
       version: '1.0.0',
       lastUpdated: new Date().toISOString(),
     };
-  }, [users, categories, personalCategories, loans, assets]);
+  }, [users, categories, personalCategories, loans, assets, householdIncomes]);
 
   const importAppState = useCallback((state: AppState) => {
+    setHouseholdIncomes(state.householdIncomes ?? []);
+    setUsers(state.users);
     setCategories(state.categories);
     setPersonalCategories(state.personalCategories);
     setLoans(state.loans);
@@ -723,6 +720,10 @@ export function useManualFirebaseBudgetData(householdId: string) {
     personalCategories,
     loans,
     assets,
+    householdIncomes,
+    saveHouseholdIncomes: async (sources: OtherIncome[]) => {
+      await saveEncryptedData({ householdIncomes: sources });
+    },
     addUser,
     updateUser,
     deleteUser,
@@ -751,4 +752,15 @@ export function useManualFirebaseBudgetData(householdId: string) {
     error,
     encryptionReady, // Export encryption readiness
   };
+}
+
+function monthlyNetIncome(user: User) {
+  const salary =
+    user.monthlyIncome > 0 && user.municipalityCode
+      ? calculateAfterTaxIncomeWithTablesSync(
+          user.monthlyIncome * 12,
+          user.municipalityCode
+        ).monthlyAfterTax
+      : 0;
+  return netIncome(user, salary);
 }

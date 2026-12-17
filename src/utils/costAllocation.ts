@@ -1,3 +1,4 @@
+import { grossIncome } from '../utils/income.ts';
 import type {
   Asset,
   Expense,
@@ -62,12 +63,12 @@ export const getAssetExpenses = (asset: Asset): Expense[] => {
 };
 
 export const getIncomeShare = (users: User[], userId: string): number => {
-  const totalIncome = users.reduce((sum, user) => sum + user.monthlyIncome, 0);
+  const totalIncome = users.reduce((sum, user) => sum + grossIncome(user), 0);
   const user = users.find((candidate) => candidate.id === userId);
 
   if (!user) return 0;
 
-  return totalIncome > 0 ? user.monthlyIncome / totalIncome : 1 / users.length;
+  return totalIncome > 0 ? grossIncome(user) / totalIncome : 1 / users.length;
 };
 
 const getShare = (

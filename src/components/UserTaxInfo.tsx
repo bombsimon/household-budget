@@ -1,3 +1,4 @@
+import { grossIncome, netIncome } from '../utils/income.ts';
 import { Loader } from 'lucide-react';
 import { formatMoney } from '../utils/expenseCalculations';
 import { useTaxCalculation } from '../hooks/useTaxCalculation';
@@ -13,7 +14,10 @@ export function UserTaxInfo({ user }: UserTaxInfoProps) {
 
   return (
     <div className="mt-1 space-y-0.5 text-sm text-ink-soft">
-      <p>Before tax: {formatMoney(user.monthlyIncome)} kr</p>
+      {!!user.otherIncomes?.length && (
+        <p>Salary: {formatMoney(user.monthlyIncome)} kr</p>
+      )}
+      <p>Before tax: {formatMoney(grossIncome(user))} kr</p>
 
       <div className="flex items-center gap-1">
         <span>After tax:</span>
@@ -29,7 +33,7 @@ export function UserTaxInfo({ user }: UserTaxInfoProps) {
                 ? error === 'Municipality required for tax calculation'
                   ? 'choose a municipality'
                   : 'could not be calculated'
-                : `${formatMoney(monthlyAfterTax)} kr`}
+                : `${formatMoney(netIncome(user, monthlyAfterTax))} kr`}
               {!error &&
                 !usedTaxTables &&
                 user.monthlyIncome > 0 &&

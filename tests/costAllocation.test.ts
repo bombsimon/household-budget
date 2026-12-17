@@ -1,7 +1,9 @@
+import { incomeTotals, netIncome } from '../src/utils/income.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   getAssetExpenses,
+  getIncomeShare,
   getSettlements,
   getUserBalances,
   getUserCosts,
@@ -219,4 +221,45 @@ test('legacy assets keep their costs', () => {
     getAssetExpenses(asset).map(({ isBudgeted }) => isBudgeted),
     [false, true]
   );
+});
+
+test('single person without salary can budget personal and household income', () => {
+  const person = {
+    ...user('a', 0),
+    municipalityCode: '',
+    otherIncomes: [{ name: 'Stocks', amount: 2000, taxRate: 30.5 }],
+  };
+  const sources = [
+    { name: 'Barnbidrag', amount: 1250, taxRate: 0 },
+    { name: 'Rent', amount: 500, taxRate: 20 },
+  ];
+  assert.deepEqual(
+    incomeTotals([person], sources, (u) => netIncome(u, 0)),
+    {
+      totalIncome: 3750,
+      afterTaxIncome: 3040,
+      householdNetIncome: 1650,
+    }
+  );
+  assert.equal(netIncome(person, 0), 1390);
+  assert.equal(getIncomeShare([person], 'a'), 1);
+});
+
+test('gross personal income drives splits and household income only increases budget totals', () => {
+  const users = [
+    {
+      ...user('a', 1000),
+      otherIncomes: [{ name: 'Dividend', amount: 2000, taxRate: 100 }],
+    },
+    user('b', 1000),
+  ];
+  const net = (u: User) => netIncome(u, 800);
+  assert.equal(getIncomeShare(users, 'a'), 0.75);
+  assert.equal(incomeTotals(users, [], net).afterTaxIncome, 1600);
+  assert.equal(
+    incomeTotals(users, [{ name: 'Joint', amount: 500, taxRate: 10 }], net)
+      .afterTaxIncome,
+    2050
+  );
+  assert.equal(getIncomeShare(users, 'a'), 0.75);
 });

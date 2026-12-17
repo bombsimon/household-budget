@@ -1,3 +1,4 @@
+import { grossIncome } from '../utils/income.ts';
 import { formatMoney, getMonthlyAmount } from '../utils/expenseCalculations';
 
 import {
@@ -44,12 +45,12 @@ export function BudgetBreakdownSummary({
 
   // Calculate household income percentage
   const totalHouseholdIncome = users.reduce(
-    (sum, u) => sum + u.monthlyIncome,
+    (sum, u) => sum + grossIncome(u),
     0
   );
   const householdIncomePercentage =
     totalHouseholdIncome > 0
-      ? ((user.monthlyIncome / totalHouseholdIncome) * 100).toFixed(1)
+      ? ((grossIncome(user) / totalHouseholdIncome) * 100).toFixed(1)
       : '0';
 
   const sumBudgetedForUser = (expenses: Expense[]): number =>
@@ -89,8 +90,8 @@ export function BudgetBreakdownSummary({
   return (
     <div className="space-y-4">
       <BudgetLine
-        label={`Income before tax (${householdIncomePercentage}% of household)`}
-        amount={user.monthlyIncome}
+        label={`Income before tax (${householdIncomePercentage}% of combined personal income)`}
+        amount={grossIncome(user)}
         isSubtotal={false}
         blurSensitive={blurSensitive}
       />

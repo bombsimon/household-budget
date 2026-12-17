@@ -1,7 +1,9 @@
+import { IncomePanel, IncomeInputs } from './IncomePanel';
+import { grossIncome, blankIncome, readOtherIncome } from '../utils/income.ts';
 import React, { useId, useState } from 'react';
 import { Edit2, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import type { ExpenseCategory, Loan, User } from '../types';
+import type { ExpenseCategory, Loan, OtherIncome, User } from '../types';
 import { MunicipalitySelector } from './MunicipalitySelector';
 import { UserTaxInfo } from './UserTaxInfo';
 import { formatMoney } from '../utils/expenseCalculations';
@@ -75,7 +77,7 @@ interface UserManagementProps {
   loans: Loan[];
   users: User[];
   onAddUser?: (userData: Omit<User, 'id'>) => Promise<void>;
-  onUpdateUser: (userId: string, updates: Partial<User>) => void;
+  onUpdateUser: (userId: string, updates: Partial<User>) => Promise<void>;
   onDeleteUser?: (userId: string) => Promise<void>;
 }
 
@@ -108,14 +110,17 @@ export function UserManagement({
     color: string
   ) => {
     if (name.trim() && income.trim()) {
-      onUpdateUser(userId, {
+      void onUpdateUser(userId, {
         name: name.trim(),
         monthlyIncome: parseFloat(income),
-        municipalityCode: municipalityCode || undefined,
-        municipalityName: municipalityName || undefined,
+        municipalityCode,
+        municipalityName,
         color,
-      });
-      setEditingId(null);
+      })
+        .then(() => setEditingId(null))
+        .catch(() => {
+          /* HouseholdApp reports errors */
+        });
     }
   };
 
@@ -132,11 +137,11 @@ export function UserManagement({
     }
   };
 
-  const totalIncome = users.reduce((sum, user) => sum + user.monthlyIncome, 0);
+  const totalIncome = users.reduce((sum, user) => sum + grossIncome(user), 0);
 
   const incomeParts = users.map((user) => ({
     label: user.name,
-    amount: user.monthlyIncome,
+    amount: grossIncome(user),
     color: user.color,
   }));
 
@@ -153,8 +158,9 @@ export function UserManagement({
     return `This also deletes ${countOf(personalCount, 'personal expense')}, ${countOf(sharedCount, 'living expense')} and ${countOf(loanCount, 'loan')} they pay. This cannot be undone.`;
   };
 
-  const handleAddUser = async () => {
-    if (!onAddUser || !newUserName.trim() || !newUserIncome.trim()) return;
+  const handleAddUser = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!onAddUser || !newUserName.trim()) return;
 
     try {
       await onAddUser({
@@ -162,7 +168,8 @@ export function UserManagement({
         email: '',
         photoURL: '',
         color: newUserColor,
-        monthlyIncome: parseFloat(newUserIncome),
+        monthlyIncome: Number(newUserIncome),
+        otherIncomes: readOtherIncome(e.currentTarget),
         municipalityCode: newUserMunicipalityCode || '',
         municipalityName: newUserMunicipalityName || '',
       });
@@ -197,7 +204,7 @@ export function UserManagement({
 
       {/* Add User Form */}
       {isAddingUser && (
-        <div className="form-panel mb-6">
+        <form onSubmit={handleAddUser} className="form-panel mb-6">
           <h3 className="section-title mb-4">Add a person</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
@@ -216,11 +223,13 @@ export function UserManagement({
             </div>
             <div>
               <label htmlFor={`${fieldId}-2`} className="field-label">
-                Monthly income (kr)
+                Monthly salary (kr)
               </label>
               <input
                 id={`${fieldId}-2`}
                 type="number"
+                min="0"
+                step="0.01"
                 value={newUserIncome}
                 onChange={(e) => setNewUserIncome(e.target.value)}
                 className="field"
@@ -243,6 +252,7 @@ export function UserManagement({
             </div>
           </div>
 
+          <OtherIncomeFields />
           <div role="group" aria-label="Color" className="mt-4">
             <p className="field-label">Color</p>
             <ColorPicker
@@ -253,6 +263,7 @@ export function UserManagement({
           </div>
           <div className="flex justify-end gap-2 mt-4">
             <button
+              type="button"
               onClick={() => {
                 setIsAddingUser(false);
                 setNewUserName('');
@@ -266,14 +277,14 @@ export function UserManagement({
               Cancel
             </button>
             <button
-              onClick={handleAddUser}
-              disabled={!newUserName.trim() || !newUserIncome.trim()}
+              type="submit"
+              disabled={!newUserName.trim()}
               className="btn-primary"
             >
               Add person
             </button>
           </div>
-        </div>
+        </form>
       )}
 
       {users.length > 1 && totalIncome > 0 && (
@@ -298,46 +309,58 @@ export function UserManagement({
                 onCancel={() => setEditingId(null)}
               />
             ) : (
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0 flex-1 basis-56">
-                  <h2 className="section-title mb-3 flex items-center gap-3 break-words">
-                    <Avatar user={user} size="medium" />
-                    {user.name}
-                  </h2>
-                  <UserTaxInfo user={user} />
-                  {totalIncome > 0 && users.length > 1 && (
-                    <p className="text-sm text-muted">
-                      {((user.monthlyIncome / totalIncome) * 100).toFixed(1)}%
-                      of household income
-                    </p>
-                  )}
+              <>
+                {' '}
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1 basis-56">
+                    <h2 className="section-title mb-3 flex items-center gap-3 break-words">
+                      <Avatar user={user} size="medium" />
+                      {user.name}
+                    </h2>
+                    <UserTaxInfo user={user} />
+                    {totalIncome > 0 && users.length > 1 && (
+                      <p className="text-sm text-muted">
+                        {((grossIncome(user) / totalIncome) * 100).toFixed(1)}%
+                        of combined personal income
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center">
+                    <Link
+                      to={`${householdPath}/users/${user.id}`}
+                      className="btn-secondary mr-2"
+                    >
+                      Open budget
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setEditingId(user.id)}
+                      className="icon-btn"
+                      aria-label={`Edit ${user.name}`}
+                      title={`Edit ${user.name}`}
+                    >
+                      <Edit2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    {user.role !== 'owner' && onDeleteUser && (
+                      <DeleteButton
+                        name={user.name}
+                        description={describeRemoval(user.id)}
+                        disabled={deletingId === user.id}
+                        onDelete={() => handleDeleteUser(user.id)}
+                      />
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center">
-                  <Link
-                    to={`${householdPath}/users/${user.id}`}
-                    className="btn-secondary mr-2"
-                  >
-                    Open budget
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setEditingId(user.id)}
-                    className="icon-btn"
-                    aria-label={`Edit ${user.name}`}
-                    title={`Edit ${user.name}`}
-                  >
-                    <Edit2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  {user.role !== 'owner' && onDeleteUser && (
-                    <DeleteButton
-                      name={user.name}
-                      description={describeRemoval(user.id)}
-                      disabled={deletingId === user.id}
-                      onDelete={() => handleDeleteUser(user.id)}
-                    />
-                  )}
+                <div className="mt-4">
+                  <IncomePanel
+                    title="Other income"
+                    sources={user.otherIncomes ?? []}
+                    onSave={(otherIncomes) =>
+                      onUpdateUser(user.id, { otherIncomes })
+                    }
+                  />
                 </div>
-              </div>
+              </>
             )}
           </li>
         ))}
@@ -372,7 +395,7 @@ function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
 
   const [color, setColor] = useState(user.color);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     onSave(user.id, name, income, municipalityCode, municipalityName, color);
   };
@@ -396,7 +419,7 @@ function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
         </div>
         <div>
           <label htmlFor={`${fieldId}-5`} className="field-label">
-            Monthly income (kr)
+            Monthly salary (kr)
           </label>
           <input
             id={`${fieldId}-5`}
@@ -404,7 +427,7 @@ function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
             value={income}
             onChange={(e) => setIncome(e.target.value)}
             className="field"
-            placeholder="Monthly income"
+            placeholder="Monthly salary"
             required
             min="0"
             step="0.01"
@@ -439,5 +462,38 @@ function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
         </button>
       </div>
     </form>
+  );
+}
+
+function OtherIncomeFields() {
+  const [rows, setRows] = useState<{ id: number; source: OtherIncome }[]>([]);
+  return (
+    <fieldset className="mt-4 space-y-3">
+      <legend className="field-label">Other monthly income</legend>
+      {rows.map(({ id, source }) => (
+        <div key={id} className="grid gap-3 md:grid-cols-4 items-end">
+          <IncomeInputs source={source} />
+          <DeleteButton
+            name="income source"
+            onDelete={() => setRows(rows.filter((row) => row.id !== id))}
+          />
+        </div>
+      ))}
+      <button
+        type="button"
+        className="btn-secondary"
+        onClick={() =>
+          setRows([
+            ...rows,
+            {
+              id: (rows.at(-1)?.id ?? -1) + 1,
+              source: blankIncome,
+            },
+          ])
+        }
+      >
+        Add other income
+      </button>
+    </fieldset>
   );
 }
